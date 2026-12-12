@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>마인드맵 v30</title>
+<title>마인드맵 v31</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -86,9 +86,9 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
 .panel-row i{font-size:15px;color:#555;flex-shrink:0}
 .panel-row .row-label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panel-row .row-sub{font-size:10px;color:#999;margin-top:1px}
-.gh-file-action{font-size:14px!important;color:#aaa!important;padding:4px;border-radius:5px}
-.gh-file-action:hover{color:#333!important;background:#e4e4de}
-.gh-file-action.danger:hover{color:#c0392b!important;background:#fde8e6}
+.gh-file-action{font-size:12px;color:#888;padding:3px 6px;border-radius:5px;white-space:nowrap;cursor:pointer;flex-shrink:0}
+.gh-file-action:hover{color:#333;background:#e4e4de}
+.gh-file-action.danger:hover{color:#c0392b;background:#fde8e6}
 .panel-divider{border:none;border-top:0.5px solid #eee;margin:6px 0}
 #gdrive-status{display:none}
 .modal-btns{display:flex;gap:8px;justify-content:flex-end}
@@ -155,7 +155,7 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
     <button class="tb" onclick="MM.zoomStep(1)" style="padding:2px 6px;height:22px">+</button>
   </div>
   <div id="file-title"></div>
-  <div id="copyright">v30 · © Dr. Hannjoo Lee, KSC/PCC · hannjoo@gmail.com</div>
+  <div id="copyright">v31 · © Dr. Hannjoo Lee, KSC/PCC · hannjoo@gmail.com</div>
 
   <div id="color-panel">
     <div class="panel-title">노드 모양</div>
@@ -1635,11 +1635,11 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
         const icon=document.createElement('i'); icon.className='ti ti-file-text';
         const label=document.createElement('div');
         label.className='row-label'; label.textContent=f.name; label.title=f.name;
-        const renameIcon=document.createElement('i');
-        renameIcon.className='ti ti-edit gh-file-action'; renameIcon.title='이름 변경';
+        const renameIcon=document.createElement('span');
+        renameIcon.className='gh-file-action'; renameIcon.textContent='이름'; renameIcon.title='이름 변경';
         renameIcon.addEventListener('click',ev=>{ev.stopPropagation();withSaveCheck(()=>ghRenameFile(c,f.path,f.name,f.sha));});
-        const delIcon=document.createElement('i');
-        delIcon.className='ti ti-trash gh-file-action danger'; delIcon.title='삭제';
+        const delIcon=document.createElement('span');
+        delIcon.className='gh-file-action danger'; delIcon.textContent='삭제'; delIcon.title='삭제';
         delIcon.addEventListener('click',ev=>{ev.stopPropagation();ghDeleteFile(c,f.path,f.name,f.sha);});
         row.appendChild(icon); row.appendChild(label); row.appendChild(renameIcon); row.appendChild(delIcon);
         row.addEventListener('click',()=>withSaveCheck(()=>ghLoadFile(c,f.path,f.name)));
