@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>마인드맵 v31</title>
+<title>마인드맵 v32</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -147,7 +147,7 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
     <button class="tb" id="btn-layout" onclick="MM.toggleToolbarLayout()" title="메뉴 위치 전환"><i class="ti ti-layout-sidebar-left-expand" id="btn-layout-icon" style="font-size:12px"></i> 바 위치</button>
   </div>
 
-  <div id="hint-panel">두 손가락: 이동 | 핀치: 줌 | Enter: 아래 노드 | Tab: 자식 | Shift+Tab: 부모 삽입 | / 또는 fold 버튼: 브랜치 접기·펼치기 | Ctrl+C/X/V: 복사·잘라내기·붙여넣기 | 편집 중 Enter: 완성 | Alt+Enter: 줄바꿈</div>
+  <div id="hint-panel">두 손가락: 이동 | 핀치: 줌 | Enter: 아래 노드 | Tab: 자식 | Shift+Tab: 부모 삽입 | / 또는 fold 버튼: 브랜치 접기·펼치기 | Ctrl+C/X/V: 복사·잘라내기·붙여넣기 | Ctrl+S: GitHub 저장 | 편집 중 Enter: 완성 | Alt+Enter: 줄바꿈</div>
 
   <div id="zoom-bar">
     <button class="tb" onclick="MM.zoomStep(-1)" style="padding:2px 6px;height:22px">−</button>
@@ -155,7 +155,7 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
     <button class="tb" onclick="MM.zoomStep(1)" style="padding:2px 6px;height:22px">+</button>
   </div>
   <div id="file-title"></div>
-  <div id="copyright">v31 · © Dr. Hannjoo Lee, KSC/PCC · hannjoo@gmail.com</div>
+  <div id="copyright">v32 · © Dr. Hannjoo Lee, KSC/PCC · hannjoo@gmail.com</div>
 
   <div id="color-panel">
     <div class="panel-title">노드 모양</div>
@@ -648,10 +648,10 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
     updInpPos();
   }
 
-  function showSideIndicator(text){
+  function showSideIndicator(text,ms){
     sideInd.textContent=text; sideInd.style.display='block';
     clearTimeout(sideTimer);
-    sideTimer=setTimeout(()=>{sideInd.style.display='none';},900);
+    sideTimer=setTimeout(()=>{sideInd.style.display='none';},ms||900);
   }
 
   function setSideRecursive(id,side,childMap){
@@ -1585,25 +1585,36 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
       if(sha)body.sha=sha;
       const res=await fetch(ghContentsUrl(c,path),{method:'PUT',headers:ghHeaders(c,true),body:JSON.stringify(body)});
       const data=await res.json().catch(()=>({}));
-      if(!res.ok){ghStatus('저장 실패: '+(data.message||res.status),true);return;}
+      if(!res.ok){ghStatus('저장 실패: '+(data.message||res.status),true);showSideIndicator('저장 실패: '+(data.message||res.status),2500);return false;}
       _ghCurrent={path,sha:data.content&&data.content.sha,name:filename};
       isDirty=false;
       setFileTitle(filename);
       ghStatus('저장 완료: '+filename,false,true);
+      showSideIndicator('✓ 저장됨: '+filename,1500);
+      return true;
     }catch(e){
       ghStatus('저장 실패: '+e.message,true);
+      showSideIndicator('저장 실패: '+e.message,2500);
+      return false;
     }
   }
   async function ghSaveCurrent(){
     const c=ghLoadConfig();
-    if(!c||!c.token||!c.repo){ghStatus('먼저 GitHub 설정을 저장해주세요.',true);return;}
+    if(!c||!c.token||!c.repo){ghStatus('먼저 GitHub 설정을 저장해주세요.',true);showSideIndicator('먼저 GitHub 설정을 저장해주세요.',2500);return;}
     const filename=(_ghCurrent&&_ghCurrent.name)||(safeFilename(nodes[root()].text)+'.json');
     const sha=(_ghCurrent&&_ghCurrent.name===filename)?_ghCurrent.sha:await ghGetSha(c,(c.folder?c.folder+'/':'')+filename);
     await _ghDoSave(c,filename,sha);
   }
+  let _quickSaving=false;
+  async function quickSave(){
+    if(_quickSaving)return;
+    _quickSaving=true;
+    try{ if(_ghCurrent) await ghSaveCurrent(); else await ghSaveAs(); }
+    finally{ _quickSaving=false; }
+  }
   async function ghSaveAs(){
     const c=ghLoadConfig();
-    if(!c||!c.token||!c.repo){ghStatus('먼저 GitHub 설정을 저장해주세요.',true);return;}
+    if(!c||!c.token||!c.repo){ghStatus('먼저 GitHub 설정을 저장해주세요.',true);showSideIndicator('먼저 GitHub 설정을 저장해주세요.',2500);return;}
     const baseName=currentFileName?currentFileName.replace(/\.json$/i,''):safeFilename(nodes[root()].text);
     const def=baseName+'.json';
     const name=prompt('저장할 파일 이름',def);
@@ -1958,6 +1969,11 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
   document.addEventListener('keydown', e=>{
     const ctrl=e.ctrlKey||e.metaKey;
     if(!ctrl)return;
+    if(e.code==='KeyS'&&!e.shiftKey&&!e.altKey){ // Ctrl+S 저장 (한글 입력 상태에서도 동작)
+      e.preventDefault(); e.stopPropagation();
+      if(editing){commitEdit(); app.focus();}
+      quickSave(); return;
+    }
     if(editing){
       // 편집 중 텍스트 일부를 드래그로 선택해뒀으면, 그 부분에 대한 브라우저 기본 복사/잘라내기/붙여넣기를 우선 존중
       const hasSelection=inp.selectionStart!==inp.selectionEnd;
