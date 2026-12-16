@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>마인드맵 v33</title>
+<title>마인드맵 v34</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -118,7 +118,7 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
   <div id="side-indicator"></div>
 
   <div id="toolbar">
-    <button class="tb" id="btn-undo" title="Ctrl+Z"><i class="ti ti-arrow-back-up" style="font-size:13px"></i> undo</button>
+    <button class="tb" id="btn-undo" title="Ctrl+Z (다시 실행: Ctrl+Y)"><i class="ti ti-arrow-back-up" style="font-size:13px"></i> undo</button>
     <div class="sep"></div>
     <button class="tb accent" onclick="MM.addChildLeft()"><i class="ti ti-arrow-left" style="font-size:12px"></i> 좌</button>
     <button class="tb" onclick="MM.addChild()"><i class="ti ti-arrow-right" style="font-size:12px"></i> 우</button>
@@ -148,7 +148,7 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
     <button class="tb" id="btn-layout" onclick="MM.toggleToolbarLayout()" title="메뉴 위치 전환"><i class="ti ti-layout-sidebar-left-expand" id="btn-layout-icon" style="font-size:12px"></i> 바 위치</button>
   </div>
 
-  <div id="hint-panel">두 손가락: 이동 | 핀치: 줌 | Enter: 아래 노드 | Tab: 자식 | Shift+Tab: 부모 삽입 | / 또는 fold 버튼: 브랜치 접기·펼치기 | Ctrl+C/X/V: 복사·잘라내기·붙여넣기 | Ctrl+S: GitHub 저장 | 편집 중 Enter: 완성 | Alt+Enter: 줄바꿈</div>
+  <div id="hint-panel">두 손가락: 이동 | 핀치: 줌 | Enter: 아래 노드 | Tab: 자식 | Shift+Tab: 부모 삽입 | / 또는 fold 버튼: 브랜치 접기·펼치기 | Ctrl+C/X/V: 복사·잘라내기·붙여넣기 | Ctrl+Z/Y: 되돌리기·다시 실행 | Ctrl+S: GitHub 저장 | 편집 중 Enter: 완성 | Alt+Enter: 줄바꿈</div>
 
   <div id="zoom-bar">
     <button class="tb" onclick="MM.zoomStep(-1)" style="padding:2px 6px;height:22px">−</button>
@@ -156,7 +156,7 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
     <button class="tb" onclick="MM.zoomStep(1)" style="padding:2px 6px;height:22px">+</button>
   </div>
   <div id="file-title"></div>
-  <div id="copyright">v33 · © Dr. Hannjoo Lee, KSC/PCC · hannjoo@gmail.com</div>
+  <div id="copyright">v34 · © Dr. Hannjoo Lee, KSC/PCC · hannjoo@gmail.com</div>
 
   <div id="color-panel">
     <div class="panel-title">노드 모양</div>
@@ -236,7 +236,7 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
 
   let nodes={}, sel=null, editing=null, seq=0;
   let tx=0, ty=0, sc=1;
-  let hist=[], domCache={}, pathCache={}, currentFileName='';
+  let hist=[], redoHist=[], domCache={}, pathCache={}, currentFileName='';
   function setFileTitle(name){
     currentFileName=name||'';
     const el=document.getElementById('file-title');
@@ -381,7 +381,7 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
     return w;
   }
 
-  function snap(){hist.push(JSON.stringify(nodes));if(hist.length>80)hist.shift();updUndo();isDirty=true;}
+  function snap(){hist.push(JSON.stringify(nodes));redoHist=[];if(hist.length>80)hist.shift();updUndo();isDirty=true;}
   function clearCaches(){
     Object.keys(domCache).forEach(id=>{if(domCache[id])nodeL.removeChild(domCache[id]);});domCache={};
     Object.keys(pathCache).forEach(id=>{if(pathCache[id])svgL.removeChild(pathCache[id]);});pathCache={};
@@ -389,9 +389,19 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
   function undo(){
     if(!hist.length)return;
     if(editing){inp.style.display='none';editing=null;} // 편집 중이면 편집 취소 후 되돌리기
+    redoHist.push(JSON.stringify(nodes));
     nodes=JSON.parse(hist.pop());
     if(!nodes[sel]||isHidden(sel))sel=root();
-    clearCaches(); updUndo(); render();
+    clearCaches(); updUndo(); render(); isDirty=true;
+  }
+  // 다시 실행 (Ctrl+Y): 되돌리기로 취소한 것을 다시 살림
+  function redo(){
+    if(!redoHist.length)return;
+    if(editing){inp.style.display='none';editing=null;}
+    hist.push(JSON.stringify(nodes));
+    nodes=JSON.parse(redoHist.pop());
+    if(!nodes[sel]||isHidden(sel))sel=root();
+    clearCaches(); updUndo(); render(); isDirty=true;
   }
   function updUndo(){document.getElementById('btn-undo').style.opacity=hist.length?'1':'0.4'}
 
@@ -1975,19 +1985,24 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
       if(editing){commitEdit(); app.focus();}
       quickSave(); return;
     }
+    // 글자가 아니라 키보드 자리로 판단 → Caps Lock·한글 입력 상태에서도 동일하게 동작
+    let k={KeyC:'c',KeyX:'x',KeyV:'v',KeyZ:'z',KeyY:'y'}[e.code];
+    if(!k||e.altKey)return;
+    if(k==='z'&&e.shiftKey)k='y'; // Ctrl+Shift+Z도 다시 실행
+    else if(e.shiftKey)return;
     if(editing){
       // 편집 중 텍스트 일부를 드래그로 선택해뒀으면, 그 부분에 대한 브라우저 기본 복사/잘라내기/붙여넣기를 우선 존중
       const hasSelection=inp.selectionStart!==inp.selectionEnd;
-      if(hasSelection && (e.key==='c'||e.key==='x'||e.key==='v'))return;
-      if(e.key!=='c'&&e.key!=='x'&&e.key!=='v'&&e.key!=='z')return; // 그 외 조합키는 텍스트 입력용으로 유지
+      if(hasSelection && (k==='c'||k==='x'||k==='v'))return;
       commitEdit(); app.focus(); // 편집을 확정하고 노드 단위 단축키로 처리
     }
     const at=document.activeElement;
     if(at&&(at.tagName==='INPUT'||at.tagName==='TEXTAREA'))return; // 다른 입력창(토큰 등)에 포커스가 있으면 브라우저 기본 복사/붙여넣기 유지
-    if(e.key==='z'){e.preventDefault();e.stopPropagation();undo();}
-    else if(e.key==='c'&&sel){e.preventDefault();e.stopPropagation();copyNode();}
-    else if(e.key==='x'&&sel){e.preventDefault();e.stopPropagation();cutNode();}
-    else if(e.key==='v'){
+    if(k==='z'){e.preventDefault();e.stopPropagation();undo();}
+    else if(k==='y'){e.preventDefault();e.stopPropagation();redo();}
+    else if(k==='c'&&sel){e.preventDefault();e.stopPropagation();copyNode();}
+    else if(k==='x'&&sel){e.preventDefault();e.stopPropagation();cutNode();}
+    else if(k==='v'){
       if(_clipboard){e.preventDefault();e.stopPropagation();pasteNode();}
       // clipboard 없으면 paste 이벤트로 위임 (이미지/Markdown 처리)
     }
