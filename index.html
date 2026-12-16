@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>마인드맵 v32</title>
+<title>마인드맵 v33</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -103,6 +103,7 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
 #save-confirm-modal h3{font-size:15px;font-weight:600;margin-bottom:8px;color:#111;display:flex;align-items:center;gap:7px}
 #save-confirm-modal p{font-size:13px;color:#666;margin-bottom:20px;line-height:1.6}
 #save-confirm-modal .modal-btns{display:flex;gap:8px;justify-content:flex-end}
+.tb-svg{position:static;width:12px;height:12px;vertical-align:-1px;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -137,8 +138,8 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
     <div class="sep"></div>
     <button class="tb" onclick="MM.optimize()"><i class="ti ti-layout-distribute-vertical" style="font-size:12px"></i> optimize</button>
     <div class="sep"></div>
-    <button class="tb" onclick="MM.importFromDevice()"><i class="ti ti-upload" style="font-size:12px"></i> import</button>
-    <button class="tb" onclick="MM.toggleExportPanel()"><i class="ti ti-download" style="font-size:12px"></i> export</button>
+    <button class="tb" onclick="MM.importFromDevice()" title="파일 열기"><svg class="tb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2"/></svg> open</button>
+    <button class="tb" onclick="MM.toggleExportPanel()" title="파일로 저장"><svg class="tb-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2"/><path d="M12 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M14 4l0 4l-6 0l0 -4"/></svg> save</button>
     <div class="sep"></div>
     <button class="tb" onclick="MM.toggleGithubPanel()"><i class="ti ti-brand-github" style="font-size:12px"></i> GitHub</button>
     <div class="sep"></div>
@@ -155,7 +156,7 @@ svg{overflow:visible;position:absolute;top:0;left:0;pointer-events:none}
     <button class="tb" onclick="MM.zoomStep(1)" style="padding:2px 6px;height:22px">+</button>
   </div>
   <div id="file-title"></div>
-  <div id="copyright">v32 · © Dr. Hannjoo Lee, KSC/PCC · hannjoo@gmail.com</div>
+  <div id="copyright">v33 · © Dr. Hannjoo Lee, KSC/PCC · hannjoo@gmail.com</div>
 
   <div id="color-panel">
     <div class="panel-title">노드 모양</div>
